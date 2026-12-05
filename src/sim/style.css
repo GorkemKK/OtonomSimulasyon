@@ -1,0 +1,557 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+/* Reset */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    background: #0f172a;
+    overflow: hidden;
+    display: flex;
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+    color: #e2e8f0;
+}
+
+/* Main Canvas */
+#carCanvas {
+    background: #2d6a3f;
+    flex: 1;          /* kalan tüm alanı kapla */
+    min-width: 0;     /* flex shrink için gerekli */
+    display: block;
+}
+
+/* HUD (Sol Üst) */
+#hud {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.hud-left-panel {
+    display: flex;
+    gap: 10px;
+    max-width: 800px;
+    overflow: hidden;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    opacity: 1;
+    padding: 15px;
+    margin: -15px;
+}
+
+.hud-left-panel.collapsed {
+    max-width: 0;
+    opacity: 0;
+    gap: 0;
+    pointer-events: none;
+}
+
+.toggle-btn {
+    padding: 10px 14px;
+    font-size: 14px;
+    font-weight: 900;
+    width: 38px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.hud-btn {
+    background: linear-gradient(135deg, rgba(16,185,129,0.85), rgba(5,150,105,0.9));
+    color: white;
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 999px; /* Pill shape */
+    padding: 10px 20px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    box-shadow: 0 4px 15px rgba(16,185,129,0.3);
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    backdrop-filter: blur(10px);
+}
+.hud-btn:hover { 
+    transform: translateY(-2px); 
+    box-shadow: 0 8px 25px rgba(16,185,129,0.5);
+    border-color: rgba(255,255,255,0.4);
+}
+.hud-btn.danger { 
+    background: linear-gradient(135deg, rgba(239,68,68,0.85), rgba(220,38,38,0.9));
+    box-shadow: 0 4px 15px rgba(239,68,68,0.3);
+}
+.hud-btn.danger:hover { 
+    box-shadow: 0 8px 25px rgba(239,68,68,0.5); 
+}
+
+#hudInfo {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    display: flex;
+    gap: 10px;
+    background: rgba(15,23,42,0.6);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 999px;
+    padding: 8px 24px;
+    backdrop-filter: blur(16px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+}
+#hudInfo:hover {
+    transform: translateX(-50%) translateY(-2px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.6), 0 0 15px rgba(16,185,129,0.3);
+    background: rgba(15,23,42,0.8);
+    border-color: rgba(16,185,129,0.4);
+}
+
+.hud-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 10px;
+    border-right: 1px solid rgba(255,255,255,0.08);
+}
+.hud-item:last-child { border-right: none; }
+
+.hud-label {
+    font-size: 9px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #64748b;
+}
+.hud-value {
+    font-size: 18px;
+    font-weight: 700;
+    color: #60a5fa;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Toast */
+#toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: rgba(16,185,129,0.95);
+    color: white;
+    padding: 12px 28px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+    transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1), opacity 0.35s;
+    opacity: 0;
+    z-index: 300;
+    pointer-events: none;
+    backdrop-filter: blur(8px);
+    max-width: 480px;
+    text-align: center;
+}
+#toast.show  { transform: translateX(-50%) translateY(0); opacity: 1; }
+#toast.error { background: rgba(239,68,68,0.95); }
+
+/* Sağ Panel (NN + Minimap + Grafik) */
+#rightPanel {
+    width: 480px;
+    min-width: 480px;
+    max-width: 480px;  /* sabit panel genişliği */
+    flex-shrink: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: rgba(15,23,42,0.96);
+    border-left: 1px solid rgba(255,255,255,0.07);
+    transition: margin-right 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+#rightPanel.collapsed {
+    margin-right: -480px;
+}
+
+.right-toggle-btn {
+    position: fixed;
+    top: 12px;
+    right: 492px; /* 480 panel width + 12 gap */
+    z-index: 100;
+    width: 38px;
+    height: 38px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-weight: 900;
+    font-size: 14px;
+    transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+#rightPanel.collapsed ~ .right-toggle-btn {
+    right: 12px;
+}
+
+#panelHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    padding: 6px 8px 0;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+#panelTabs {
+    display: flex;
+    gap: 6px;
+    flex: 1;
+    background: rgba(15,23,42,0.4);
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.05);
+}
+
+
+
+#panelActions {
+    display: flex;
+    gap: 4px;
+    padding-bottom: 0px;
+    flex-shrink: 0;
+}
+
+#panelActions button {
+    background: rgba(30,41,59,0.7);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    color: #94a3b8;
+    font-size: 14px;
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+#panelActions button:hover {
+    background: rgba(16,185,129,0.3);
+    color: #fff;
+    transform: translateY(-2px);
+    border-color: rgba(16,185,129,0.5);
+    box-shadow: 0 4px 12px rgba(16,185,129,0.3);
+}
+
+.tab-btn {
+    flex: 1;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    color: #64748b;
+    padding: 6px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+    letter-spacing: 0.2px;
+}
+.tab-btn:hover    { color: #f8fafc; background: rgba(255,255,255,0.05); }
+.tab-btn.active   { 
+    color: #fff; 
+    background: rgba(16,185,129,0.2); 
+    box-shadow: inset 0 0 0 1px rgba(16,185,129,0.5);
+}
+
+.tab-content        { display: none; flex: 1; }
+.tab-content.active { display: flex; flex-direction: column; align-items: center; }
+
+#networkCanvas {
+    background: #0f172a;
+    width: 100% !important;
+    max-width: 480px;
+}
+
+#miniMapCanvas {
+    background: #0a1628;
+    width: 100% !important;
+    max-width: 480px;
+    border-radius: 50%;
+    box-shadow: 0 0 20px rgba(16,185,129,0.2), inset 0 0 10px rgba(0,0,0,0.5);
+    aspect-ratio: 1/1;
+}
+
+#miniMapCanvas.gta-minimap {
+    position: fixed !important;
+    bottom: 30px !important;
+    right: 30px !important;
+    width: 240px !important;
+    height: 240px !important;
+    max-width: none !important;
+    border: 4px solid rgba(16,185,129, 0.6) !important;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.8), 0 0 20px rgba(16,185,129,0.4) !important;
+    background: rgba(15,23,42,0.9) !important;
+    backdrop-filter: blur(10px) !important;
+    z-index: 1000 !important;
+}
+
+#graphCanvas {
+    background: #0f172a;
+    width: 100% !important;
+    max-width: 480px;
+}
+
+#graphLegend {
+    font-size: 11px;
+    color: #475569;
+    padding: 6px 12px;
+    text-align: center;
+    letter-spacing: 0.2px;
+}
+
+/* Sunum Modu Overlay */
+#presentationOverlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 500;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+}
+#presentationOverlay.visible { display: flex; }
+
+#presentationBox {
+    background: linear-gradient(135deg, rgba(15,23,42,0.98), rgba(30,41,59,0.98));
+    border: 1px solid rgba(16,185,129,0.35);
+    border-radius: 20px;
+    padding: 40px 60px;
+    text-align: center;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.7), 0 0 0 1px rgba(16,185,129,0.1);
+    min-width: 460px;
+}
+
+#presTitle {
+    font-size: 28px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #60a5fa, #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 6px;
+}
+#presSubtitle {
+    font-size: 14px;
+    color: #64748b;
+    margin-bottom: 32px;
+    font-weight: 500;
+}
+
+#presStats {
+    display: flex;
+    gap: 32px;
+    justify-content: center;
+    margin-bottom: 32px;
+}
+
+.pres-stat-val {
+    font-size: 42px;
+    font-weight: 800;
+    color: #60a5fa;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+.pres-stat-label {
+    font-size: 12px;
+    color: #475569;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-top: 4px;
+}
+
+#presCloseBtn {
+    background: rgba(16,185,129,0.2);
+    color: #60a5fa;
+    border: 1px solid rgba(16,185,129,0.4);
+    border-radius: 10px;
+    padding: 10px 28px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+    font-family: inherit;
+}
+#presCloseBtn:hover { background: rgba(16,185,129,0.35); }
+
+/* Gece / Neon Modu */
+body.theme-night #carCanvas { background: #0f172a; }
+
+/* Dashboard (Speedometer & RPM) */
+#dashboard {
+    position: fixed;
+    bottom: 30px;
+    left: 30px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    z-index: 1000;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
+#dashboard.hidden {
+    opacity: 0;
+}
+
+.speedometer {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: rgba(10, 22, 40, 0.6);
+    border-radius: 50%;
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.5), inset 0 0 15px rgba(16, 185, 129, 0.1);
+    backdrop-filter: blur(5px);
+}
+
+.speed-ring {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    transform: rotate(135deg); /* Start from bottom-left */
+}
+
+.speed-bg {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.05);
+    stroke-width: 8;
+    stroke-dasharray: 235; /* 3/4 circle */
+}
+
+.speed-progress {
+    fill: none;
+    stroke: #10b981;
+    stroke-width: 8;
+    stroke-linecap: round;
+    stroke-dasharray: 235;
+    stroke-dashoffset: 235; /* Empty */
+    transition: stroke-dashoffset 0.1s ease-out;
+    filter: drop-shadow(0 0 5px #10b981);
+}
+
+.speed-content {
+    text-align: center;
+    z-index: 2;
+}
+
+.speed-value {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: white;
+    line-height: 1;
+    font-family: 'Courier New', monospace;
+    text-shadow: 0 0 10px rgba(255,255,255,0.5);
+}
+
+.speed-unit {
+    font-size: 0.8rem;
+    color: #10b981;
+    font-weight: bold;
+    margin-top: 2px;
+}
+
+.rpm-meter {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 60px;
+}
+
+.rpm-label {
+    font-size: 0.7rem;
+    color: #94a3b8;
+    margin-bottom: 5px;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+
+.rpm-bars {
+    display: flex;
+    gap: 4px;
+    align-items: flex-end;
+    height: 20px;
+}
+
+.rpm-bar {
+    width: 12px;
+    height: 5px; /* Base height */
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 2px;
+    transition: all 0.1s;
+}
+
+.rpm-bar.active {
+    background: #10b981;
+    box-shadow: 0 0 8px #10b981;
+}
+
+.rpm-bar.warning {
+    background: #f59e0b;
+    box-shadow: 0 0 8px #f59e0b;
+}
+
+.rpm-bar.danger {
+    background: #ef4444;
+    box-shadow: 0 0 8px #ef4444;
+}
+
+/* FullMap Overlay */
+#fullMapOverlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(10, 22, 40, 0.95);
+    z-index: 99999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    opacity: 1;
+    transition: opacity 0.3s;
+}
+#fullMapOverlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+.close-map-btn {
+    position: absolute;
+    top: 20px;
+    right: 30px;
+    background: #ef4444;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 50px;
+    height: 50px;
+    font-size: 30px;
+    cursor: pointer;
+    z-index: 100000;
+    box-shadow: 0 0 15px rgba(239, 68, 68, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: transform 0.2s;
+}
+.close-map-btn:hover {
+    transform: scale(1.1);
+}
+#miniMapCanvas {
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+#miniMapCanvas:hover {
+    transform: scale(1.05);
+}

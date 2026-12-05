@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <title>Otonom Araç Simülasyonu</title>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Ana simülasyon canvas -->
+    <canvas id="carCanvas"></canvas>
+
+    <!-- Sol üst HUD -->
+    <div id="hud">
+        <!-- Gizlenebilir Sol Buton Paneli -->
+        <div id="hudLeftPanel" class="hud-left-panel collapsed">
+            <button id="backBtn" onclick="goBack()" class="hud-btn">⬅ Menü</button>
+            <button id="defaultMapBtn" onclick="useDefaultMap()" class="hud-btn" style="display: none;">🌍 Vars. Harita</button>
+            <button id="trafficToggleBtn" class="hud-btn">🚗 Trafik: AÇIK</button>
+            <button id="cameraToggleBtn" class="hud-btn">🎥 Kamera: OTO</button>
+        </div>
+        <!-- Paneli Aç/Kapat Butonu -->
+        <button id="hudToggleBtn" class="hud-btn toggle-btn">></button>
+
+        <div id="hudInfo" onclick="togglePresentation()" title="Sunum Modunu Aç/Kapat" style="cursor: pointer;">
+            <div class="hud-item">
+                <span class="hud-label">Nesil</span>
+                <span class="hud-value" id="genCount">1</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">En İyi</span>
+                <span class="hud-value" id="bestScore">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Sağ Kalan</span>
+                <span class="hud-value" id="aliveCount">100</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Hız</span>
+                <span class="hud-value" id="speedVal">0.0</span>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Toast bildirimi -->
+    <div id="toast"></div>
+
+    <!-- Sunum modu overlay -->
+    <div id="presentationOverlay">
+        <div id="presentationBox">
+            <div id="presTitle">Otonom Araç Simülasyonu</div>
+            <div id="presSubtitle">Yapay Sinir Ağı ile Öz-Sürüş</div>
+            <div id="presStats">
+                <div class="pres-stat">
+                    <div class="pres-stat-val" id="presGen">1</div>
+                    <div class="pres-stat-label">Nesil</div>
+                </div>
+                <div class="pres-stat">
+                    <div class="pres-stat-val" id="presBest">0</div>
+                    <div class="pres-stat-label">En İyi Skor</div>
+                </div>
+                <div class="pres-stat">
+                    <div class="pres-stat-val" id="presAlive">100</div>
+                    <div class="pres-stat-label">Sağ Kalan</div>
+                </div>
+            </div>
+            <button onclick="togglePresentation()" id="presCloseBtn">Kapat ✕</button>
+        </div>
+    </div>
+
+    <!-- Sağ panel: NN + Minimap + Grafik -->
+    <div id="rightPanel">
+        <div id="panelHeader">
+            <div id="panelTabs">
+                <button class="tab-btn active" onclick="uiManager.switchTab('nn')"  id="tab-nn">🧠 Beyin</button>
+                <button class="tab-btn"        onclick="uiManager.switchTab('map')" id="tab-map">🗺️ Harita</button>
+                <button class="tab-btn"        onclick="uiManager.switchTab('graph')" id="tab-graph">📈 Grafik</button>
+            </div>
+            <div id="panelActions">
+                <button onclick="saveAndNotify()"      title="Beyni kaydet">💾</button>
+                <button onclick="openSaveManager()"    title="Farklı Kaydet / Yükle">📂</button>
+                <button onclick="openResetConfirm()"   title="Sıfırla">🗑️</button>
+            </div>
+        </div>
+
+        <div id="tab-content-nn" class="tab-content active">
+            <canvas id="networkCanvas"></canvas>
+        </div>
+        <div id="tab-content-map" class="tab-content">
+            <canvas id="miniMapCanvas" onclick="openFullMap()" title="Tam Ekran için Tıkla" style="cursor:pointer;"></canvas>
+        </div>
+        <div id="tab-content-graph" class="tab-content">
+            <canvas id="graphCanvas"></canvas>
+            <div id="graphLegend">Her nesildeki en yüksek skor</div>
+        </div>
+    </div>
+
+    <!-- Sağ Paneli Aç/Kapat Butonu -->
+    <button id="rightToggleBtn" onclick="toggleRightPanel()" class="hud-btn right-toggle-btn">></button>
+
+    <!-- Save Manager Modal -->
+    <div id="saveManagerModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9999; justify-content:center; align-items:center;">
+        <div style="background:var(--surface); border:1px solid var(--border); padding:2rem; border-radius:15px; width:450px; color:var(--text); backdrop-filter:blur(20px);">
+            <h2 style="margin-bottom:1rem; text-align:center;">Kayıt Yöneticisi</h2>
+            
+            <div style="margin-bottom:1.5rem; display:flex; gap:10px;">
+                <input type="text" id="saveNameInput" placeholder="Kayıt Adı (Örn: 60_nesil_trafik)" style="flex:1; padding:10px; border-radius:8px; border:1px solid var(--border); background:rgba(0,0,0,0.2); color:var(--text); font-family:inherit;">
+                <button onclick="saveAsBrain()" style="padding:10px 15px; background:var(--primary); border:none; border-radius:8px; color:white; cursor:pointer; font-weight:bold;">Farklı Kaydet</button>
+            </div>
+            
+            <hr style="border-color:var(--border); margin:1.5rem 0;">
+            
+            <h4 style="margin-bottom:0.5rem; color:var(--text-muted);">Kayıtlı Beyinler</h4>
+            <div id="saveList" style="max-height:200px; overflow-y:auto; margin-bottom:1.5rem; display:flex; flex-direction:column; gap:8px;">
+                <!-- Kayıtlar JS ile buraya eklenecek -->
+            </div>
+            
+            <button onclick="document.getElementById('saveManagerModal').style.display='none'" style="width:100%; padding:10px; background:transparent; border:1px solid var(--text-muted); border-radius:8px; color:var(--text); cursor:pointer;">Kapat</button>
+        </div>
+    </div>
+
+    <!-- Sıfırlama Onay Modalı -->
+    <div id="resetConfirmModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9999; justify-content:center; align-items:center;">
+        <div style="background:var(--surface); border:1px solid var(--border); padding:2rem; border-radius:15px; width:400px; color:var(--text); text-align:center; backdrop-filter:blur(20px);">
+            <h2 style="margin-bottom:1rem; color:var(--danger);">⚠️ DİKKAT</h2>
+            <p style="margin-bottom:2rem; color:var(--text-muted); font-size:1.1rem;">
+                Tüm genetik yapay zeka ilerlemesi ve tüm zamanların rekorları <b>kalıcı olarak</b> silinecektir. Bunu onaylıyor musunuz?
+            </p>
+            <div style="display:flex; justify-content:space-between; gap:15px;">
+                <button onclick="closeResetConfirm()" style="flex:1; padding:12px; background:transparent; border:1px solid var(--text-muted); border-radius:8px; color:var(--text); cursor:pointer; font-size:1rem;">Hayır, İptal</button>
+                <button onclick="confirmReset()" style="flex:1; padding:12px; background:var(--danger); border:none; border-radius:8px; color:white; cursor:pointer; font-size:1rem; font-weight:bold;">Evet, Sıfırla</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Speedometer Dashboard (Yalnızca Manuel Sürüşte) -->
+    <div id="dashboard" class="hidden">
+        <div class="speedometer">
+            <svg class="speed-ring" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="50" class="speed-bg"></circle>
+                <circle cx="60" cy="60" r="50" class="speed-progress" id="speedProgress"></circle>
+            </svg>
+            <div class="speed-content">
+                <div class="speed-value" id="dashSpeed">0</div>
+                <div class="speed-unit">KM/H</div>
+            </div>
+        </div>
+        <div class="rpm-meter">
+            <div class="rpm-label">RPM</div>
+            <div class="rpm-bars" id="rpmBars">
+                <!-- Bars will be generated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Tam Ekran Harita (Fullscreen Map Overlay) -->
+    <div id="fullMapOverlay" class="hidden">
+        <button class="close-map-btn" onclick="closeFullMap()">×</button>
+        <canvas id="fullMapCanvas"></canvas>
+    </div>
+
+    <!-- Dünya ve fizik betikleri -->
+    <script src="world/js/world.js"></script>
+    <script src="world/js/viewport.js"></script>
+    <script src="world/js/markings/marking.js"></script>
+    <script src="world/js/markings/stop.js"></script>
+    <script src="world/js/markings/start.js"></script>
+    <script src="world/js/markings/crossing.js"></script>
+    <script src="world/js/markings/parking.js"></script>
+    <script src="world/js/markings/light.js"></script>
+    <script src="world/js/markings/target.js"></script>
+    <script src="world/js/markings/yield.js"></script>
+    <script src="world/js/editors/markingEditor.js"></script>
+    <script src="world/js/editors/graphEditor.js"></script>
+    <script src="world/js/editors/crossingEditor.js"></script>
+    <script src="world/js/editors/stopEditor.js"></script>
+    <script src="world/js/editors/startEditor.js"></script>
+    <script src="world/js/editors/parkingEditor.js"></script>
+    <script src="world/js/editors/lightEditor.js"></script>
+    <script src="world/js/editors/targetEditor.js"></script>
+    <script src="world/js/editors/yieldEditor.js"></script>
+    <script src="world/js/items/tree.js"></script>
+    <script src="world/js/items/building.js"></script>
+    <script src="world/js/math/spatialHash.js"></script>
+    <script src="world/js/math/utils.js"></script>
+    <script src="world/js/math/graph.js"></script>
+    <script src="world/js/primitives/point.js"></script>
+    <script src="world/js/primitives/segment.js"></script>
+    <script src="world/js/primitives/polygon.js"></script>
+    <script src="world/js/primitives/envelope.js"></script>
+
+    <script>
+        const useCustomWorld = localStorage.getItem("useCustomWorld");
+        const savedWorldString = localStorage.getItem("world");
+
+        if (useCustomWorld === "true" && savedWorldString) {
+            try {
+                // Özel haritayı (World Editor'den gelen) yükle
+                window.world = World.load(JSON.parse(savedWorldString));
+                // Varsayılan harita butonunu göster
+                window.addEventListener('DOMContentLoaded', () => {
+                    const btn = document.getElementById("defaultMapBtn");
+                    if(btn) btn.style.display = "inline-block";
+                });
+            } catch(e) {
+                console.error("Özel harita yüklenemedi", e);
+                document.write('<script src="world/saves/big.world"><\/script>');
+            }
+        } else {
+            // Varsayılan haritayı yükle
+            document.write('<script src="world/saves/big.world"><\/script>');
+        }
+
+        function goBack() {
+            window.location.href = '../menu.html';
+        }
+
+        function useDefaultMap() {
+            localStorage.setItem("useCustomWorld", "false");
+            window.location.reload();
+        }
+    </script>
+
+    <!-- Simülasyon betikleri -->
+    <script src="miniMap.js"></script>
+    <script src="visualizer.js"></script>
+    <script src="config.js"></script>
+    <script src="storage.js"></script>
+    <script src="uiManager.js"></script>
+    <script src="network.js"></script>
+    <script src="sensor.js"></script>
+    <script src="utils.js"></script>
+    <script src="controls.js"></script>
+    <script src="car.js"></script>
+    <script src="trafficManager.js"></script>
+    <script src="learningGraph.js"></script>
+    <script src="fitnessSystem.js"></script>
+    <script src="main.js"></script>
+</body>
+</html>

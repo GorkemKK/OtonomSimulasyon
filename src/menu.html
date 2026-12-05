@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OtonomSimulasyon</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f172a;
+      --surface: rgba(30, 41, 59, 0.8);
+      --border: rgba(148, 163, 184, 0.15);
+      --primary: #10b981;
+      --primary-glow: rgba(59, 130, 246, 0.4);
+      --secondary: #8b5cf6;
+      --secondary-glow: rgba(139, 92, 246, 0.4);
+      --accent: #06b6d4;
+      --accent-glow: rgba(6, 182, 212, 0.4);
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --danger: #ef4444;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      font-family: 'Inter', system-ui, sans-serif;
+      color: var(--text);
+    }
+
+    /* Arka Plan Simülasyon Canvas */
+    #menuBgCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #2d6a3f; /* Sim yeşili zemin */
+      opacity: 0.4; /* Menünün okunabilirliği için hafif opak */
+    }
+
+    /* Grid overlay */
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background-image:
+        linear-gradient(rgba(148,163,184,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148,163,184,0.04) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+    }
+
+    /* Content */
+    .content {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 2rem;
+      gap: 3rem;
+    }
+
+    /* Header */
+    .header { text-align: center; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(16,185,129,0.15);
+      border: 1px solid rgba(16,185,129,0.3);
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--primary);
+      margin-bottom: 1.5rem;
+      text-transform: uppercase;
+    }
+    .badge::before { content: '●'; font-size: 8px; animation: blink 2s infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+    h1 {
+      font-size: clamp(2.5rem, 6vw, 4.5rem);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      margin-bottom: 1rem;
+    }
+    h1 .word-auto { color: var(--text); }
+    h1 .word-sim {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 50%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      max-width: 520px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    /* Cards */
+    .cards {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 900px;
+      width: 100%;
+    }
+
+    .card {
+      flex: 1;
+      min-width: 260px;
+      max-width: 360px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2.5rem 2rem;
+      cursor: pointer;
+      backdrop-filter: blur(20px);
+      transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1),
+                  border-color 0.3s, box-shadow 0.3s;
+      position: relative;
+      overflow: hidden;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .card-sim::before  { background: radial-gradient(circle at top left, var(--primary-glow), transparent 70%); }
+    .card-edit::before { background: radial-gradient(circle at top left, var(--secondary-glow), transparent 70%); }
+
+    .card:hover {
+      transform: translateY(-8px) scale(1.02);
+    }
+    .card-sim:hover  { border-color: rgba(16,185,129,0.6); box-shadow: 0 25px 80px rgba(16,185,129,0.3); }
+    .card-edit:hover { border-color: rgba(139,92,246,0.6); box-shadow: 0 25px 80px rgba(139,92,246,0.3); }
+    .card:hover::before { opacity: 1; }
+
+    .card-icon {
+      width: 56px; height: 56px;
+      border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.8rem;
+    }
+    .card-sim  .card-icon { background: rgba(16,185,129,0.15); }
+    .card-edit .card-icon { background: rgba(139,92,246,0.15); }
+
+    .card-title { font-size: 1.4rem; font-weight: 700; }
+    .card-desc  { font-size: 0.9rem; color: var(--text-muted); line-height: 1.5; }
+
+    .card-arrow {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: gap 0.2s;
+    }
+    .card-sim  .card-arrow { color: var(--primary); }
+    .card-edit .card-arrow { color: var(--secondary); }
+    .card:hover .card-arrow { gap: 10px; }
+
+    /* Divider pill */
+    .pill {
+      display: flex; align-items: center; gap: 10px;
+      color: var(--text-muted); font-size: 0.8rem;
+    }
+    .pill::before, .pill::after {
+      content: ''; flex: 1; height: 1px;
+      background: var(--border);
+    }
+
+    /* Feature list */
+    .features {
+      display: flex; gap: 2rem; flex-wrap: wrap; justify-content: center;
+      max-width: 720px;
+    }
+    .feature {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.85rem; color: var(--text-muted);
+    }
+    .feature-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* Footer note */
+    .footer {
+      position: fixed;
+      bottom: 1rem;
+      font-size: 0.75rem;
+      color: rgba(148,163,184,0.4);
+      z-index: 10;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Background Simulation Canvas -->
+  <canvas id="menuBgCanvas"></canvas>
+  <div class="grid-overlay"></div>
+
+  <!-- Main content -->
+  <div class="content">
+
+    <div class="header">
+      <div class="badge">Mesleki Proje 2026</div>
+      <h1>
+        <span class="word-auto">Otonom</span>
+        <span class="word-sim">Simulasyon</span>
+      </h1>
+      <p class="subtitle">
+        Yapay sinir ağlarıyla eğitilmiş otonom araçlar, gerçek zamanlı trafik simülasyonu ve interaktif harita editörü.
+      </p>
+    </div>
+
+    <div class="cards">
+
+      <!-- Self-Driving Simulation Card -->
+      <a class="card card-sim" href="sim/index.html" id="btn-sim">
+        <div class="card-icon">🧠</div>
+        <div class="card-title">Yapay Zeka Sürüşü</div>
+        <div class="card-desc">
+          Seçtiğiniz sayıda araç aynı anda yarışır. Yapay sinir ağı sensör verilerini okuyarak en iyi rotayı öğrenir. Beyin kaydedip gelecek sefer yükleyebilirsiniz.
+        </div>
+        <div class="card-arrow">Başlat → </div>
+      </a>
+
+      <!-- World Editor Card -->
+      <a class="card card-edit" href="sim/world/index.html" id="btn-world">
+        <div class="card-icon">🗺️</div>
+        <div class="card-title">Harita Editörü</div>
+        <div class="card-desc">
+          Sürükle-bırak grafik editörüyle kendi dünyanızı tasarlayın. OpenStreetMap verisi aktarın, trafik lambaları ve işaretler ekleyin.
+        </div>
+        <div class="card-arrow">Aç → </div>
+      </a>
+
+      <!-- Free Drive (Manual) Card -->
+      <a class="card card-sim" href="sim/index.html?mode=manual" id="btn-manual" style="border-top-color: var(--accent);">
+        <div class="card-icon" style="color: var(--accent);">🎮</div>
+        <div class="card-title">Serbest Sürüş</div>
+        <div class="card-desc">
+          Yapay zekayı kapatın ve aracın kontrolünü siz devralın! WASD veya yön tuşlarıyla tasarladığınız dünyada kendi başınıza sürüş yapın.
+        </div>
+        <div class="card-arrow" style="color: var(--accent);">Oyna → </div>
+      </a>
+
+    </div>
+
+    <div class="features">
+      <div class="feature"><div class="feature-dot"></div> Yapay Sinir Ağı (Neural Network)</div>
+      <div class="feature"><div class="feature-dot"></div> OpenStreetMap Entegrasyonu</div>
+      <div class="feature"><div class="feature-dot"></div> Görsel 3D Binalar & Ağaçlar</div>
+      <div class="feature"><div class="feature-dot"></div> Trafik Lambaları Sistemi</div>
+      <div class="feature"><div class="feature-dot"></div> MiniMap Navigasyonu</div>
+      <div class="feature"><div class="feature-dot"></div> Electron Masaüstü Uygulaması</div>
+    </div>
+
+  </div>
+
+  <!-- Settings Button -->
+  <button id="settingsBtn" onclick="document.getElementById('settingsModal').style.display='flex'" style="position:fixed; top:2rem; right:2rem; background:rgba(30,41,59,0.8); border:1px solid rgba(148,163,184,0.2); color:white; font-size:1.5rem; width:50px; height:50px; border-radius:50%; cursor:pointer; z-index:100; backdrop-filter:blur(10px); transition:transform 0.2s, background 0.2s; display:flex; align-items:center; justify-content:center;">⚙️</button>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:999; justify-content:center; align-items:center; backdrop-filter:blur(8px); transition:opacity 0.3s;">
+    <div style="background:linear-gradient(145deg, rgba(30,41,59,0.9), rgba(15,23,42,0.95)); border:1px solid rgba(255,255,255,0.1); padding:2.5rem; border-radius:24px; width:420px; max-width:90%; box-shadow: 0 20px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem;">
+        <h2 style="font-size:1.5rem; font-weight:700;">Ayarlar</h2>
+        <button onclick="document.getElementById('settingsModal').style.display='none'" style="background:transparent; border:none; color:var(--text-muted); font-size:1.2rem; cursor:pointer;">✕</button>
+      </div>
+
+      <!-- Araç Sayısı Ayarı -->
+      <div style="margin-bottom:1.5rem;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 0.8rem; font-size: 0.95rem; font-weight: 600;">
+          <span>Yapay Zeka Eğitim Araçları</span>
+          <span id="carCountLabel" style="color: var(--primary);">100</span>
+        </div>
+        <input type="range" id="carCountSlider" min="1" max="300" value="100" style="width: 100%; height:6px; cursor: pointer; accent-color: var(--primary); background:rgba(255,255,255,0.1); border-radius:10px; outline:none;">
+        <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.5rem; line-height:1.4;">Aynı anda piste çıkıp öğrenmeye çalışacak otonom araç sayısı.</p>
+      </div>
+
+      <!-- Trafik Yoğunluğu Ayarı -->
+      <div style="margin-bottom:1.5rem;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 0.8rem; font-size: 0.95rem; font-weight: 600;">
+          <span>Trafik Yoğunluğu</span>
+          <span id="trafficCountLabel" style="color: var(--primary);">5</span>
+        </div>
+        <input type="range" id="trafficCountSlider" min="0" max="20" value="5" style="width: 100%; height:6px; cursor: pointer; accent-color: var(--primary); background:rgba(255,255,255,0.1); border-radius:10px; outline:none;">
+        <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.5rem; line-height:1.4;">Haritada dolaşacak rastgele trafik aracı sayısı.</p>
+      </div>
+
+      <!-- Trafik Hızı Ayarı -->
+      <div style="margin-bottom:1.5rem;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 0.8rem; font-size: 0.95rem; font-weight: 600;">
+          <span>Trafik Hızı (Zorluk Çarpanı)</span>
+          <span id="trafficSpeedLabel" style="color: var(--primary);">1.0x</span>
+        </div>
+        <input type="range" id="trafficSpeedSlider" min="0.5" max="2.0" step="0.1" value="1.0" style="width: 100%; height:6px; cursor: pointer; accent-color: var(--primary); background:rgba(255,255,255,0.1); border-radius:10px; outline:none;">
+        <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.5rem; line-height:1.4;">Trafikteki diğer araçların hızı. Yüksek hız, yapay zeka için daha zorlu bir senaryo oluşturur.</p>
+      </div>
+      
+      <button onclick="document.getElementById('settingsModal').style.display='none'" style="width:100%; padding:12px; background:var(--primary); border:none; border-radius:12px; color:white; font-size:1rem; font-weight:bold; cursor:pointer; margin-top:1rem; transition:background 0.2s;">Kaydet ve Kapat</button>
+    </div>
+  </div>
+
+  <div class="footer">Radu Mariescu-Istodor'un "Self-Driving Car" projesinden uyarlanmıştır · Mesleki Proje 2026</div>
+
+  <script>
+    function bindSlider(sliderId, labelId, storageKey, defaultValue, isMultiplier = false) {
+        const slider = document.getElementById(sliderId);
+        const label = document.getElementById(labelId);
+        if (slider && label) {
+            const savedVal = localStorage.getItem(storageKey) || defaultValue;
+            slider.value = savedVal;
+            label.innerText = isMultiplier ? savedVal + "x" : savedVal;
+            slider.addEventListener('input', (e) => {
+                label.innerText = isMultiplier ? e.target.value + "x" : e.target.value;
+                localStorage.setItem(storageKey, e.target.value);
+            });
+        }
+    }
+
+    bindSlider('carCountSlider', 'carCountLabel', 'carCount', 100);
+    bindSlider('trafficCountSlider', 'trafficCountLabel', 'trafficCount', 5);
+    bindSlider('trafficSpeedSlider', 'trafficSpeedLabel', 'trafficSpeed', 1.0, true);
+  </script>
+
+  <!-- Arka Plan Simülasyon Betikleri -->
+  <script src="sim/config.js"></script>
+  <script src="sim/world/js/world.js"></script>
+  <script src="sim/world/js/viewport.js"></script>
+  <script src="sim/world/js/markings/marking.js"></script>
+  <script src="sim/world/js/markings/stop.js"></script>
+  <script src="sim/world/js/markings/start.js"></script>
+  <script src="sim/world/js/markings/crossing.js"></script>
+  <script src="sim/world/js/markings/parking.js"></script>
+  <script src="sim/world/js/markings/light.js"></script>
+  <script src="sim/world/js/markings/target.js"></script>
+  <script src="sim/world/js/markings/yield.js"></script>
+  <script src="sim/world/js/items/tree.js"></script>
+  <script src="sim/world/js/items/building.js"></script>
+  <script src="sim/world/js/math/utils.js"></script>
+  <script src="sim/world/js/math/graph.js"></script>
+  <script src="sim/world/js/primitives/point.js"></script>
+  <script src="sim/world/js/primitives/segment.js"></script>
+  <script src="sim/world/js/primitives/polygon.js"></script>
+  <script src="sim/world/js/primitives/envelope.js"></script>
+  <script src="sim/world/js/math/spatialHash.js"></script>
+  
+  <script src="sim/controls.js"></script>
+  <script src="sim/sensor.js"></script>
+  <script src="sim/car.js"></script>
+  <script src="sim/trafficManager.js"></script>
+
+  <script>
+    // Load correct world for menu background
+    const useCustomWorld = localStorage.getItem("useCustomWorld");
+    const savedWorldString = localStorage.getItem("world");
+
+    if (useCustomWorld === "true" && savedWorldString) {
+        try {
+            window.world = World.load(JSON.parse(savedWorldString));
+        } catch(e) {
+            document.write('<script src="sim/world/saves/big.world"><\/script>');
+        }
+    } else {
+        document.write('<script src="sim/world/saves/big.world"><\/script>');
+    }
+  </script>
+  
+  <script src="menu-sim.js"></script>
+
+</body>
+</html>
