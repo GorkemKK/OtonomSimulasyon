@@ -22,7 +22,6 @@ function createWindow() {
   });
 
   mainWindow.loadFile(path.join(__dirname, 'src', 'menu.html'));
-  // mainWindow.webContents.openDevTools(); // Debug için aç
 }
 
 app.whenReady().then(() => {

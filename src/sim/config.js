@@ -1,10 +1,4 @@
-/**
- * @file config.js
- * @description Merkezi Oyun ve Yapay Zeka Motoru Ayarları (Configuration)
- */
-
 const CONFIG = {
-    // Fizik ve Araç Ayarları
     CAR: {
         WIDTH: 30,
         HEIGHT: 50,
@@ -13,7 +7,6 @@ const CONFIG = {
         ACCELERATION: 0.2
     },
 
-    // Yapay Zeka (Sensör ve Beyin)
     AI: {
         SENSOR: {
             RAY_COUNT: 13,
@@ -26,19 +19,17 @@ const CONFIG = {
             OUTPUT_NODES: 4
         },
         MUTATION: {
-            RATE: 0.1, // %10 şansla mutasyon
-            MAX_OFFSET: 0.5 // Maksimum eklenecek sapma
+            RATE: 0.1,
+            MAX_OFFSET: 0.5
         },
-        ELITE_COUNT: 5 // Bir sonraki nesle kopyalanacak şampiyon sayısı
+        ELITE_COUNT: 5
     },
 
-    // Trafik Ayarları
     TRAFFIC: {
         DEFAULT_COUNT: 15,
-        LANE_OFFSET: 0.22 // Yol genişliğinin %22'si
+        LANE_OFFSET: 0.22
     },
 
-    // Dünya ve Harita Ayarları
     WORLD: {
         LIGHTS: {
             GREEN_DURATION: 4,

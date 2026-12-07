@@ -1,7 +1,7 @@
 {
   "name": "simulationapp",
   "version": "1.0.0",
-  "description": "",
+  "description": "Desktop autonomous driving simulation built with Electron, neural networks, and genetic algorithms",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
