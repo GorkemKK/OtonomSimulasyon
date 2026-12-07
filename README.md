@@ -1,96 +1,83 @@
 # OtonomSimulasyon
 
-Yapay sinir ağları (Neural Networks) ve genetik algoritma kullanarak otonom araç sürüşünü simüle eden, gerçek zamanlı trafik yönetimi ve interaktif harita editörü içeren **Electron** tabanlı masaüstü uygulaması.
+Desktop autonomous driving simulation built with Electron, feedforward neural networks, and genetic algorithms, featuring real-time AI traffic and an interactive road network editor.
 
-> Mesleki Proje / Bitirme Projesi kapsamında geliştirilmiştir.
+**Live Web Demo:** https://gorkemkk.github.io/OtonomSimulasyon/src/menu.html
 
----
+> Developed as an undergraduate graduation project. The simulation UI is currently in Turkish.
 
-## Özellikler
+## Features
 
-- **Yapay Zeka Sürüşü (Genetik Algoritma + Yapay Sinir Ağı):**
-  - Ayarlanabilir popülasyon boyutu ile çoklu otonom araç eğitimi.
-  - **13 ışınlı sensör sistemi** (11 ön + 2 arka ışın) ile duvar, diğer araçlar ve kırmızı ışık algılama (her ışın için nesne tipi bazlı 3 kanal + hız bilgisi = 40 giriş, 24 gizli düğüm, 4 çıkış).
-  - Elitizm, çaprazlama (crossover) ve mutasyon ile nesiller arası öğrenme.
-  - Şerit ortalama, rota ilerlemesi ve hedefe ulaşma ödüllendirmesi (`FitnessSystem`) ile takılma/döngü tespiti.
-  - `localStorage` üzerinden en iyi beyinleri isimlendirerek kaydetme, yükleme ve sıfırlama desteği.
-- **Canlı Görselleştirme Paneli:**
-  - Gerçek zamanlı yapay sinir ağı aktivasyon ve ağırlık görselleştiricisi.
-  - Tam ekran açılabilir dinamik **MiniMap** navigasyonu.
-  - Nesillere göre en yüksek skoru gösteren canlı öğrenme grafiği (`LearningGraph`).
-- **Gerçek Zamanlı Trafik Yönetimi:**
-  - Harita grafı üzerinde aynı ve karşı şeritte ilerleyen, trafik ışıklarına ve öndeki araçlara duyarlı akıllı trafik araçları (`TrafficManager`).
-  - Menü üzerinden trafik yoğunluğu ve hız çarpanı ayarlanabilmesi.
-- **Serbest Sürüş (Manuel Mod):**
-  - Yapay zekayı devre dışı bırakıp klavye (`WASD` / yön tuşları) ile aracı kontrol etme, hız göstergesi (KM/H) ve RPM paneli.
-- **İnteraktif Harita Editörü (World Editor):**
-  - Sürükle-bırak yol ağı oluşturma, dur/yol ver/yaya geçidi/park/trafik ışığı/başlangıç ve hedef işaretlemeleri.
-  - **OpenStreetMap (OSM)** verisi içe aktarma ve `.world` dosyası olarak dışa/içe aktarma.
-  - Binalar, ağaçlar ve `SpatialHash` ile optimize edilmiş çarpışma/çizim altyapısı.
+- **Neuroevolution Driving Agent:**
+  - Configurable population size for parallel multi-car training.
+  - 13-ray sensor array (11 forward, 2 rear) detecting walls, surrounding vehicles, and red traffic lights (3 object channels per ray + speed input = 40 inputs, 24 hidden nodes, 4 outputs).
+  - Generational evolution via elitism, crossover, and mutation.
+  - Lane-centering, route-progress, and goal-completion scoring (`FitnessSystem`) with stall/loop detection.
+  - Save, load, and reset trained neural network weights in `localStorage`.
+- **Live Telemetry & Visualization:**
+  - Real-time neural network activation and weight visualizer.
+  - Expandable dynamic MiniMap navigation view.
+  - Per-generation best-score chart (`LearningGraph`).
+- **Traffic Simulation:**
+  - Bi-directional traffic vehicles (`TrafficManager`) that follow lane graphs, obey traffic lights, and react to lead vehicles.
+  - Configurable traffic density and speed multiplier from the main menu.
+- **Manual Free-Drive Mode:**
+  - Switch off AI control and drive manually (`WASD` / arrow keys) with live speed (KM/H) and RPM gauges.
+- **Interactive World Editor:**
+  - Drag-and-drop road graph builder with stop, yield, crosswalk, parking, traffic light, start, and target markers.
+  - OpenStreetMap (OSM) import plus `.world` file export/import.
+  - Buildings, trees, and `SpatialHash`-accelerated collision/rendering queries.
 
----
+## Getting Started
 
-## Kurulum ve Çalıştırma
+### Prerequisites
 
-### Gereksinimler
-
-- [Node.js](https://nodejs.org/) (LTS önerilir)
+- [Node.js](https://nodejs.org/) (LTS)
 - npm
 
-### Adımlar
+### Run Locally
 
 ```bash
-# Depoyu klonlayın
 git clone https://github.com/GorkemKK/OtonomSimulasyon.git
 cd OtonomSimulasyon
-
-# Bağımlılıkları yükleyin
 npm install
-
-# Electron uygulamasını başlatın
 npm start
 ```
 
----
-
-## Proje Yapısı
+## Project Structure
 
 ```text
-├── main.js                 # Electron ana süreç (BrowserWindow yapılandırması)
-├── preload.js              # Electron preload betiği
-├── package.json            # Bağımlılıklar ve Electron / electron-builder ayarları
-├── logo.png                # Uygulama ikonu
+├── main.js                 # Electron main process and BrowserWindow setup
+├── preload.js              # Electron preload script
+├── package.json            # Dependencies and electron-builder config
+├── logo.png                # Application icon
 └── src/
-    ├── menu.html           # Ana menü, ayarlar modalı ve arka plan simülasyonu
-    ├── menu-sim.js         # Menü arka planı trafik döngüsü
+    ├── menu.html           # Main menu, settings modal, and background traffic canvas
+    ├── menu-sim.js         # Menu background simulation loop
     └── sim/
-        ├── index.html      # Simülasyon ve manuel sürüş arayüzü
-        ├── style.css       # HUD, sağ panel ve gösterge stilleri
-        ├── config.js       # Fizik, sensör, beyin, mutasyon ve trafik ayarları
-        ├── main.js         # Ana simülasyon döngüsü ve genetik algoritma akışı
-        ├── car.js          # Araç fiziği, çarpışma ve beyin entegrasyonu
-        ├── sensor.js       # 13 ışınlı çarpışma ve mesafe sensörü
-        ├── network.js      # İleri beslemeli yapay sinir ağı, mutasyon ve crossover
-        ├── controls.js     # Klavye ve AI kontrol yöneticisi
-        ├── fitnessSystem.js# Rota/şerit tabanlı skorlama sistemi
-        ├── trafficManager.js# Trafik araçları ve şerit takibi
-        ├── learningGraph.js# Nesil bazlı skor grafiği
-        ├── miniMap.js      # Mini harita çizimi
-        ├── visualizer.js   # Sinir ağı görselleştiricisi
-        ├── storage.js      # Kayıt/yükleme (localStorage) yöneticisi
-        ├── uiManager.js    # HUD, sekme ve bildirim yönetimi
-        ├── utils.js        # Yardımcı matematik/kesişim fonksiyonları
-        └── world/          # Harita editörü, OSM içe aktarma, geometri ve kayıtlı haritalar
+        ├── index.html      # Simulation and manual drive view
+        ├── style.css       # HUD, side panel, and gauge styles
+        ├── config.js       # Physics, sensor, network, mutation, and traffic constants
+        ├── main.js         # Simulation loop and genetic algorithm orchestration
+        ├── car.js          # Vehicle physics, collision handling, and brain integration
+        ├── sensor.js       # 13-ray distance and object-type sensor
+        ├── network.js      # Feedforward neural network, crossover, and mutation
+        ├── controls.js     # Keyboard and AI control inputs
+        ├── fitnessSystem.js# Route and lane-centering fitness evaluation
+        ├── trafficManager.js# Traffic spawning and lane-following behavior
+        ├── learningGraph.js# Generational fitness chart
+        ├── miniMap.js      # Live MiniMap renderer
+        ├── visualizer.js   # Neural network weight/activation visualizer
+        ├── storage.js      # localStorage persistence helper
+        ├── uiManager.js    # HUD, tab switching, and notifications
+        ├── utils.js        # Geometry and intersection helpers
+        └── world/          # World editor, OSM importer, and saved `.world` maps
 ```
 
----
+## Acknowledgments
 
-## Teşekkür ve Kaynakça
+Adapted from Radu Mariescu-Istodor's *Self-Driving Car* and *Virtual World* series, extended with an Electron desktop wrapper, multi-generation neuroevolution training loop, traffic manager, route-based fitness system, manual-drive telemetry gauges, and a Turkish UI.
 
-Bu proje, Radu Mariescu-Istodor'un *Self-Driving Car* ve *Virtual World* eğitim serilerinden esinlenilerek uyarlanmış; üzerine Electron masaüstü uygulaması, çoklu nesil genetik eğitim akışı, akıllı trafik yöneticisi, rota tabanlı fitness sistemi, serbest sürüş göstergeleri ve Türkçe arayüz eklenerek geliştirilmiştir.
+## License
 
----
-
-## Lisans
-
-Bu proje [ISC](package.json) lisansı altındadır.
+Licensed under the [ISC](package.json) license.
